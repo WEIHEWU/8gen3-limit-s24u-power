@@ -1,6 +1,6 @@
 id=limit_8gen3
-name=S24U 8gen3 省电流畅版 v3
+name=S24U 8gen3 省电流畅版
 version=3.0-s24u-power
 versionCode=5
 author=wu
-description=SM-S928B 专版：修复 A720 大核倒挂 + 削 X4 高耗频点 + 后台 uclamp 限流 + 零子进程 watchdog + 停用/卸载自动恢复。默认 smooth，点操作按钮切换 smooth/eco/powersave。
+description=专为 S24U 打造：前台保 120Hz 丝滑，锁死后台偷跑，削减峰值发热。默认日常流畅档，点击【操作】按钮即可一键切档。
