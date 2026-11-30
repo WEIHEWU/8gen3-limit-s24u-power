@@ -1,7 +1,7 @@
 #!/system/bin/sh
-# S24U (SM-S928B) 省电流畅版 v3 核心脚本 (author: wu)
+# S24U (SM-S928B) 省电流畅版 v3.1 核心脚本 (author: wu)
 # 特性：自动识别 cluster（修复 A720 大核倒挂）+ GPU 限频 + 后台 uclamp 限流
-#       + 零子进程 watchdog + 停用/卸载自动恢复原厂
+#       + 零子进程 watchdog + 停用/卸载自动恢复原厂 + 动态中文状态展示
 # 用法: sh apply.sh [smooth|eco|powersave|restore]
 # 无参数 = 沿用上次档位（首次默认 smooth）
 
@@ -12,6 +12,31 @@ UPDATE_MOD=/data/adb/modules_update/limit_8gen3
 BASE=/sys/devices/system/cpu/cpufreq
 GPU_DIR=/sys/class/kgsl/kgsl-3d0/devfreq
 WD_DELAY=15
+
+update_mod_desc() {
+  _desc=$1
+  [ -n "$_desc" ] || return 0
+  for _f in "$LIVE_MOD/module.prop" "$UPDATE_MOD/module.prop" "$MODDIR/module.prop"; do
+    [ -f "$_f" ] && [ -w "$_f" ] || continue
+    _tmp="$STATE/.modprop.tmp"
+    : > "$_tmp"
+    _wrote=0
+    while IFS= read -r _line || [ -n "$_line" ]; do
+      case "$_line" in
+        description=*)
+          echo "description=$_desc" >> "$_tmp"
+          _wrote=1
+          ;;
+        *)
+          echo "$_line" >> "$_tmp"
+          ;;
+      esac
+    done < "$_f"
+    [ "$_wrote" = "0" ] && echo "description=$_desc" >> "$_tmp"
+    cat "$_tmp" > "$_f" 2>/dev/null
+    rm -f "$_tmp"
+  done
+}
 
 restore() {
   if [ -f "$STATE/wd.pid" ]; then
@@ -49,7 +74,8 @@ restore() {
     done
   fi
   rm -f "$STATE/caps" "$STATE/uclamp" "$STATE/gpu.bak" "$STATE/uclamp.bak" "$STATE/profile"
-  echo "已恢复原厂频率与后台 uclamp"
+  update_mod_desc "【已恢复原厂】专为 S24U 打造：点击【操作】按钮可重新启用省电流畅模式。"
+  echo "已恢复原厂频率与后台设置"
 }
 
 # watchdog 内部入口（全程内置 read，无多余子进程）
@@ -71,33 +97,41 @@ fi
 
 mkdir -p "$STATE" 2>/dev/null
 
-if [ "$1" = "restore" ]; then
-  restore
-  exit 0
-fi
+case "$1" in
+  restore|0|恢复原厂)
+    restore
+    exit 0
+    ;;
+esac
 
 set_profile() {
   case "$1" in
-    smooth)
+    smooth|1|日常流畅档)
       prof=smooth
+      PROF_CN="日常流畅档"
+      MOD_DESC="【当前：日常流畅档】专为 S24U 打造：前台保 120Hz 丝滑，锁死后台偷跑，削减峰值发热。点击【操作】按钮一键切换档位。"
       P_PRIME=85; P_BIG=82; P_MID=80; P_LIT=90
       GPU_CAP=770000000
       UCLAMP_BG=40; UCLAMP_SYSBG=50
       ;;
-    eco)
+    eco|2|均衡省电档)
       prof=eco
+      PROF_CN="均衡省电档"
+      MOD_DESC="【当前：均衡省电档】专为 S24U 打造：深度省电更清凉，保持 120Hz 高刷（适合外出/刷视频）。点击【操作】按钮一键切换档位。"
       P_PRIME=78; P_BIG=73; P_MID=70; P_LIT=80
       GPU_CAP=680000000
       UCLAMP_BG=30; UCLAMP_SYSBG=40
       ;;
-    powersave|max)
+    powersave|max|3|极限省电档)
       prof=powersave
+      PROF_CN="极限省电档"
+      MOD_DESC="【当前：极限省电档】专为 S24U 打造：大幅压低性能上限，优先保住电量（适合低电量应急）。点击【操作】按钮一键切换档位。"
       P_PRIME=68; P_BIG=62; P_MID=60; P_LIT=75
       GPU_CAP=578000000
       UCLAMP_BG=20; UCLAMP_SYSBG=30
       ;;
     *)
-      echo "可用档位: smooth / eco / powersave / restore"
+      echo "可用档位：日常流畅档(smooth) / 均衡省电档(eco) / 极限省电档(powersave) / 恢复原厂(restore)"
       exit 1
       ;;
   esac
@@ -205,4 +239,7 @@ fi
 nohup sh "$STATE/apply.sh" _wd >/dev/null 2>&1 &
 echo $! > "$STATE/wd.pid"
 
-echo "S24U 省电 v3 已应用: $prof"
+# 同步更新模块卡片简介中的当前中文模式
+update_mod_desc "$MOD_DESC"
+
+echo "已启用：${PROF_CN}"

@@ -1,6 +1,6 @@
 id=limit_8gen3
 name=S24U 8gen3 省电流畅版
-version=3.0-s24u-power
-versionCode=5
+version=3.1-s24u-power
+versionCode=6
 author=wu
-description=专为 S24U 打造：前台保 120Hz 丝滑，锁死后台偷跑，削减峰值发热。默认日常流畅档，点击【操作】按钮即可一键切档。
+description=【当前：日常流畅档】专为 S24U 打造：前台保 120Hz 丝滑，锁死后台偷跑，削减峰值发热。点击【操作】按钮一键切换档位。
